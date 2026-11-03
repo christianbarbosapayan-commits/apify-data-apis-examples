@@ -1,7 +1,7 @@
 {
   "name": "apify-data-apis-examples",
   "version": "1.0.0",
-  "description": "Usage examples for the ocius-data Actors on Apify: Google Trends, Google Ads Transparency, ATS jobs, Google Jobs and App Store data.",
+  "description": "Usage examples for the ocius-data Actors on Apify: Google Trends, Google Ads Transparency, ATS jobs, Google Jobs, App Store, Google News, Google Flights, Google Hotels, keyword metrics and domain authority.",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -10,7 +10,9 @@
   },
   "scripts": {
     "trending-now": "node javascript/trending_now_feed.mjs",
-    "google-jobs": "node javascript/google_jobs_new_only.mjs"
+    "google-jobs": "node javascript/google_jobs_new_only.mjs",
+    "hotel-rates": "node javascript/hotel_rates_by_site.mjs",
+    "news-monitor": "node javascript/google_news_monitor.mjs"
   },
   "dependencies": {
     "apify-client": "^2.25.0"

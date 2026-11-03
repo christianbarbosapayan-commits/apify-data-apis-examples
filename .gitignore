@@ -4,3 +4,6 @@ __pycache__/
 .env
 *.png
 jobs_feed.json
+flight_prices.csv
+keywords.csv
+prospects.csv
