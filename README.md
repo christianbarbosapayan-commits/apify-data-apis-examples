@@ -1,4 +1,4 @@
-# Data APIs for Google Trends, Jobs, Ads, App Stores, News, Flights, Hotels and SEO: Python and JavaScript examples
+# Data APIs for Google Trends, Jobs, Ads, App Stores, News, Flights, Hotels, SEO, Local SEO, Economic Calendar and Fuel Prices: Python and JavaScript examples
 
 Ready-to-run examples for the [ocius-data](https://apify.com/ocius-data) Actors on Apify. Every Actor works as a REST API: send a JSON input and get JSON, CSV or Excel back. You do not need to run a browser or manage proxies, and you are charged per result with data plus a small start fee per run.
 
@@ -14,6 +14,11 @@ Ready-to-run examples for the [ocius-data](https://apify.com/ocius-data) Actors 
 | [Google Hotels Prices API](https://apify.com/ocius-data/google-hotels-reliable) | Hotel prices by date with ratings and amenities, and the price on each booking site | ![status](https://apify.com/actor-badge?actor=ocius-data/google-hotels-reliable) |
 | [Keyword Search Volume and CPC API](https://apify.com/ocius-data/keyword-metrics) | Google Ads search volume, cost per click, competition and monthly trend, without a Google Ads account | ![status](https://apify.com/actor-badge?actor=ocius-data/keyword-metrics) |
 | [Domain Authority and Backlinks API](https://apify.com/ocius-data/domain-authority) | Domain rank, backlinks, referring domains, spam score and new and lost links for domain lists | ![status](https://apify.com/actor-badge?actor=ocius-data/domain-authority) |
+| [Google Autocomplete Keyword Ideas API](https://apify.com/ocius-data/google-autocomplete-keyword-ideas) | Long-tail keyword ideas and questions from Google Search, YouTube and Google Shopping autocomplete, in any country | ![status](https://apify.com/actor-badge?actor=ocius-data/google-autocomplete-keyword-ideas) |
+| [Google Maps Rank Grid Tracker](https://apify.com/ocius-data/google-maps-rank-grid) | Rank of a business at every point of a geo-grid, top 3 competitors per point, share of local voice and a heatmap | ![status](https://apify.com/actor-badge?actor=ocius-data/google-maps-rank-grid) |
+| [Website SEO Audit and Broken Link Checker](https://apify.com/ocius-data/seo-site-audit) | Site-wide crawl with broken links, redirects, titles, meta descriptions, canonicals, sitemap coverage and a score per page | ![status](https://apify.com/actor-badge?actor=ocius-data/seo-site-audit) |
+| [Economic Calendar API](https://apify.com/ocius-data/economic-calendar) | Release calendar of the US, euro area, UK, Canada and Australia from official sources, with actual and previous values | ![status](https://apify.com/actor-badge?actor=ocius-data/economic-calendar) |
+| [Fuel Prices API](https://apify.com/ocius-data/fuel-prices-official) | Official station prices for Spain and France with radius search, and weekly national averages for the EU | ![status](https://apify.com/actor-badge?actor=ocius-data/fuel-prices-official) |
 
 ## Setup
 
@@ -116,8 +121,13 @@ https://mcp.apify.com/?actors=ocius-data/google-trends-reliable,ocius-data/googl
 | `javascript/google_news_monitor.mjs` | Google News API | News monitor that prints only articles not seen in earlier runs |
 | `python/keyword_volume_cpc.py` | Keyword Search Volume and CPC API | Search volume, CPC and trend for a keyword list, saved to CSV |
 | `python/link_prospect_filter.py` | Domain Authority and Backlinks API | Qualified and rejected link prospects by rank, spam score and referring domains |
+| `python/autocomplete_keyword_ideas.py` | Google Autocomplete Keyword Ideas API | Long-tail keyword ideas and questions for a list of seeds, saved to CSV |
+| `javascript/maps_rank_grid_heatmap.mjs` | Google Maps Rank Grid Tracker | Local rank grid of a business, saved as heatmap-ready CSV files, with the most frequent competitors |
+| `python/seo_audit_priorities.py` | Website SEO Audit and Broken Link Checker | Site audit turned into a prioritized fix list and a broken link report |
+| `javascript/economic_calendar_alert.mjs` | Economic Calendar API | Alert of the upcoming high-impact releases in your time zone, printed or sent to Slack |
+| `python/cheapest_fuel_nearby.py` | Fuel Prices API | Cheapest stations around a point, with an optional price trend for the area |
 
-Each script prints its usage with `--help` (Python) or in the header comment (JavaScript). Start with small limits: every Actor is charged per result, and the scripts accept options such as `--max-results`, `--max-ads` and `--max-jobs`. The keyword and domain scripts also set a maximum cost per run (`--max-cost`), because their pricing includes a fixed fee per batch: send one list per run instead of one keyword or domain per run. These two Actors buy their data from DataForSEO on every request, so they run on paid Apify plans only.
+Each script prints its usage with `--help` (Python) or in the header comment (JavaScript). Start with small limits: every Actor is charged per result, and the scripts accept options such as `--max-results`, `--max-ads`, `--max-jobs`, `--max-pages` and `--max-records`. The keyword and domain scripts also set a maximum cost per run (`--max-cost`), because their pricing includes a fixed fee per batch: send one list per run instead of one keyword or domain per run. These two Actors buy their data from DataForSEO on every request, so they run on paid Apify plans only.
 
 ## Tutorials
 
@@ -129,6 +139,11 @@ Each script prints its usage with `--help` (Python) or in the header comment (Ja
 - [A Google News monitor that returns real article URLs](tutorials/google-news-monitor-real-urls.md)
 - [Google Ads search volume and CPC without a Google Ads account](tutorials/keyword-search-volume-cpc-api-python.md)
 - [Filter link-building prospects by domain authority in bulk](tutorials/bulk-domain-authority-link-prospects.md)
+- [Google Autocomplete API in Python: long-tail keyword ideas and questions to CSV](tutorials/google-autocomplete-keyword-ideas-python.md)
+- [Google Maps rank grid tracker with an API: a local SEO heatmap in JavaScript](tutorials/google-maps-rank-grid-local-seo.md)
+- [Technical SEO audit and broken link checker in Python: a prioritized fix list](tutorials/seo-site-audit-broken-links-python.md)
+- [Economic calendar API from official sources: alerts for high-impact releases](tutorials/economic-calendar-api-high-impact-alerts.md)
+- [Find the cheapest fuel near any location with official open data](tutorials/cheapest-fuel-prices-spain-france-api.md)
 
 ## Support
 
