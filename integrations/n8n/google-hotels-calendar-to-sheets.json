@@ -1,0 +1,152 @@
+{
+  "name": "Google Hotels: price calendar to Google Sheets (ocius-data)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google Hotels price calendar to Google Sheets\n\nTemplate by ocius-data. Actor: https://apify.com/ocius-data/google-hotels-reliable\n\n**Setup (5 minutes)**\n1. Install the Apify node: Settings > Community nodes > Install > `@apify/n8n-nodes-apify` (on n8n Cloud, search \"Apify\" in the nodes panel).\n2. Open the **Run Actor** node and create an **Apify API** credential with your token from Apify Console > Settings > API & Integrations. Never paste the token into a node field.\n3. Edit the Actor input in the **Run Actor** node (the JSON inside `JSON.stringify(...)`).\n4. Create a Google Sheet with an empty first tab. Open **Append to Google Sheets**, create a Google Sheets credential and pick the spreadsheet and tab. Columns are created from the field names on the first run.\n5. Activate the workflow. Every Monday it saves the price of the top 10 hotels for the next 14 check-in dates (2-night stays starting 14 days from the run date). Each hotel is charged once per date: 10 hotels x 14 dates = up to 140 results.\n\n**Cost control:** the Actor is charged per result. The node sets **Maximum Cost per Run (USD)**; raise it only if you need more results.",
+        "width": 420,
+        "height": 560
+      },
+      "id": "0e500d0f-a00f-4e9f-8ab2-204b81479ccc",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "id": "f36c81a7-c55d-4e4f-a78d-d16b81f3d2ac",
+      "name": "Every Monday at 06:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0m8KfFeORYciwAiLy"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({\n  destinations: [\"Madrid, Spain\"],\n  adults: 2,\n  currency: \"USD\",\n  maxHotels: 10,\n  calendarCheckInDates: 14,\n  calendarStepDays: 1,\n  compareWithPreviousRun: true\n}) }}",
+        "memory": 1024,
+        "maxTotalChargeUsd": 1
+      },
+      "id": "e9f5d153-bb8d-48a2-bd6e-644c4ae2a089",
+      "name": "Run Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One sheet row per hotel and check-in date (calendar mode).\nconst runDate = $now.toFormat('yyyy-MM-dd');\nreturn $input.all()\n  .map((i) => i.json)\n  .filter((h) => typeof h.pricePerNight === 'number')\n  .map((h) => ({ json: {\n    'Run date': runDate,\n    Destination: h.destination,\n    'Check-in': h.checkIn,\n    'Check-out': h.checkOut,\n    Hotel: h.name,\n    Stars: h.stars ?? '',\n    Rating: h.rating ?? '',\n    Reviews: h.reviewsCount ?? '',\n    'Price per night': h.pricePerNight,\n    'Total price': h.priceTotal,\n    Currency: h.currency,\n    'Google deal': h.isDeal ? (h.dealLabel || 'yes') : '',\n    'Change since last run': h.changeSinceLastRun || '',\n    'Google Hotels link': h.googleHotelsUrl,\n  } }));"
+      },
+      "id": "11f8996d-0c00-46d4-89d4-825a0dbe0651",
+      "name": "Shape rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "78c5de01-0e78-4c24-8f04-269191de5fe2",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 06:00": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor": {
+      "main": [
+        [
+          {
+            "node": "Shape rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape rows": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

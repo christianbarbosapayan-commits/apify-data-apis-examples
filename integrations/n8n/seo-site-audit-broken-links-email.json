@@ -1,0 +1,143 @@
+{
+  "name": "SEO site audit: weekly broken links by email (ocius-data)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Weekly broken link report by email\n\nTemplate by ocius-data. Actor: https://apify.com/ocius-data/seo-site-audit\n\n**Setup (5 minutes)**\n1. Install the Apify node: Settings > Community nodes > Install > `@apify/n8n-nodes-apify` (on n8n Cloud, search \"Apify\" in the nodes panel).\n2. Open the **Run Actor** node and create an **Apify API** credential with your token from Apify Console > Settings > API & Integrations. Never paste the token into a node field.\n3. Edit the Actor input in the **Run Actor** node (the JSON inside `JSON.stringify(...)`).\n4. Open **Send email**, create an SMTP credential and set the sender and recipient.\n5. Activate the workflow. Every Monday at 07:00 it audits up to 200 pages and emails every broken link with the page it is on. No email is sent when nothing is broken.\n\n**Cost control:** the Actor is charged per result. The node sets **Maximum Cost per Run (USD)**; raise it only if you need more results.",
+        "width": 420,
+        "height": 500
+      },
+      "id": "1fb59fb4-00a2-4c2a-abe0-7f360d4f57db",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "499d5b1d-c15b-492c-9e58-d693023d6988",
+      "name": "Every Monday at 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "XLlCoOWnHKvXgbBUv"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({\n  startUrls: [{ url: \"https://www.example.com\" }],\n  maxPages: 200,\n  checkInternalLinks: true,\n  checkExternalLinks: true,\n  compareWithPreviousRun: true\n}) }}",
+        "memory": 1024,
+        "maxTotalChargeUsd": 2
+      },
+      "id": "affedd33-ebb9-47f1-ad37-7f7c78c180f7",
+      "name": "Run Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collects the broken links found on each audited page and emails them as a table.\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst items = $input.all().map((i) => i.json);\nconst pages = items.filter((p) => (p.recordType || p.type) === 'page' && (p.brokenLinksCount || 0) > 0);\nconst audited = items.filter((p) => (p.recordType || p.type) === 'page').length;\nif (pages.length === 0) return [];\n\nconst rows = [];\nfor (const p of pages) {\n  for (const l of p.brokenLinksOnPage || []) {\n    rows.push(`<tr><td>${esc(p.url)}</td><td>${esc(l.url)}</td><td>${esc(l.statusCode ?? l.error ?? '')}</td><td>${esc(l.anchorText)}</td><td>${esc(l.linkType)}</td></tr>`);\n  }\n}\nconst total = pages.reduce((n, p) => n + (p.brokenLinksCount || 0), 0);\nconst site = pages[0].site || new URL(pages[0].url).hostname;\n\nreturn [{ json: {\n  subject: `${total} broken links on ${site} (weekly audit)`,\n  html: `<p>The weekly audit of <b>${esc(site)}</b> checked ${audited} pages and found <b>${total}</b> broken links on ${pages.length} pages.</p>\n<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\"><tr><th>Page</th><th>Broken link</th><th>Status or error</th><th>Anchor text</th><th>Type</th></tr>${rows.join('')}</table>\n<p>Each page lists up to 100 broken links. The full report is in the REPORT record of the Apify run.</p>`,\n} }];"
+      },
+      "id": "1573f49b-d51f-4df8-82ea-0c4dee17677d",
+      "name": "Build broken link report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@example.com",
+        "toEmail": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fee1dd66-97a3-4ddc-a16d-b2db2ef7da3c",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "webhookId": "1e4a3374-5cc2-43a6-bf66-69557acbd26a"
+    }
+  ],
+  "connections": {
+    "Every Monday at 07:00": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor": {
+      "main": [
+        [
+          {
+            "node": "Build broken link report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build broken link report": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

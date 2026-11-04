@@ -1,0 +1,141 @@
+{
+  "name": "Google Ads Transparency: new and stopped competitor ads to Slack (ocius-data)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## New and stopped competitor ads to Slack\n\nTemplate by ocius-data. Actor: https://apify.com/ocius-data/google-ads-transparency-reliable\n\n**Setup (5 minutes)**\n1. Install the Apify node: Settings > Community nodes > Install > `@apify/n8n-nodes-apify` (on n8n Cloud, search \"Apify\" in the nodes panel).\n2. Open the **Run Actor** node and create an **Apify API** credential with your token from Apify Console > Settings > API & Integrations. Never paste the token into a node field.\n3. Edit the Actor input in the **Run Actor** node (the JSON inside `JSON.stringify(...)`).\n4. Open **Post to Slack**, create a Slack credential and pick the channel.\n5. Run the workflow once by hand: the first run saves the current ads as the baseline and posts nothing. Then activate it. Every day at 09:00 it posts only the ads that are new, stopped or resumed. Unchanged ads are not charged.\n\n**Cost control:** the Actor is charged per result. The node sets **Maximum Cost per Run (USD)**; raise it only if you need more results.",
+        "width": 420,
+        "height": 520
+      },
+      "id": "987b1d90-4d45-47c9-8722-49ac586fc2e3",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "741ac40f-f6ba-43f0-94d2-8a502a87e5ef",
+      "name": "Every day at 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tRK9jicRlVmGU3kvj"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({\n  searchQueries: [\"competitor-one.com\", \"competitor-two.com\"],\n  region: \"US\",\n  maxAdsPerAdvertiser: 50,\n  monitorChanges: true,\n  monitorStoreName: \"n8n-google-ads-monitor\",\n  stoppedAfterDays: 3\n}) }}",
+        "memory": 1024,
+        "maxTotalChargeUsd": 1
+      },
+      "id": "ce072e17-494c-42cf-9899-7fed3a4be002",
+      "name": "Run Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Monitoring mode returns only ads that are NEW, STOPPED or RESUMED since the last run.\n// The first run of an advertiser is the baseline (monitorBaseline: true); it is not posted.\nconst changes = $input.all().map((i) => i.json)\n  .filter((a) => a.changeType && !a.monitorBaseline);\nif (changes.length === 0) return [];\n\nconst MAX_PER_TYPE = 15;\nconst section = (type, label) => {\n  const rows = changes.filter((a) => a.changeType === type);\n  if (rows.length === 0) return '';\n  const lines = rows.slice(0, MAX_PER_TYPE).map((a) => {\n    const text = a.headline || a.adText || a.format;\n    return `- ${a.advertiserName || a.advertiserId}: <${a.previewUrl}|${String(text).slice(0, 80)}> (${a.format}${a.landingDomain ? ', ' + a.landingDomain : ''})`;\n  });\n  const more = rows.length > MAX_PER_TYPE ? `\\n...and ${rows.length - MAX_PER_TYPE} more.` : '';\n  return `*${label}: ${rows.length}*\\n${lines.join('\\n')}${more}`;\n};\n\nconst text = ['*Competitor ads, changes since the last run*',\n  section('NEW', 'New ads'), section('STOPPED', 'Stopped ads'), section('RESUMED', 'Resumed ads')]\n  .filter(Boolean).join('\\n\\n');\nreturn [{ json: { text } }];"
+      },
+      "id": "f369fb74-2cdc-46e1-bed4-c7f188ecbe6d",
+      "name": "Build Slack message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": ""
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "bac8e492-2c3c-4be1-8893-705aea87844d",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every day at 09:00": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor": {
+      "main": [
+        [
+          {
+            "node": "Build Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack message": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

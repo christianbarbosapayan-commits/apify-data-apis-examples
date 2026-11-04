@@ -1,0 +1,140 @@
+{
+  "name": "Google Flights: daily cheapest date by email (ocius-data)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google Flights: cheapest date by email\n\nTemplate by ocius-data. Actor: https://apify.com/ocius-data/google-flights-prices\n\n**Setup (5 minutes)**\n1. Install the Apify node: Settings > Community nodes > Install > `@apify/n8n-nodes-apify` (on n8n Cloud, search \"Apify\" in the nodes panel).\n2. Open the **Run Actor** node and create an **Apify API** credential with your token from Apify Console > Settings > API & Integrations. Never paste the token into a node field.\n3. Edit the Actor input in the **Run Actor** node (the JSON inside `JSON.stringify(...)`).\n4. Open **Send email**, create an SMTP credential and set the sender and recipient.\n5. Activate the workflow. Every day at 07:00 it prices each departure date from 30 to 60 days ahead (round trip of 7 days) and emails the cheapest dates. Leave `tripLengthDays` out for one-way prices. The date range can span up to 62 days.\n\n**Cost control:** the Actor is charged per result. The node sets **Maximum Cost per Run (USD)**; raise it only if you need more results.",
+        "width": 420,
+        "height": 520
+      },
+      "id": "a137e58b-564b-4d10-af73-511b00ce92d7",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -280
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "1820d286-cd55-4ceb-9311-7353fcb4c8f2",
+      "name": "Every day at 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "egkf5taqSIaYBBwcX"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({\n  origin: \"JFK\",\n  destination: \"LAX\",\n  dateGrid: true,\n  dateGridStart: $now.plus({ days: 30 }).toFormat(\"yyyy-MM-dd\"),\n  dateGridEnd: $now.plus({ days: 60 }).toFormat(\"yyyy-MM-dd\"),\n  tripLengthDays: 7,\n  adults: 1,\n  currency: \"USD\",\n  compareWithPreviousRun: true\n}) }}",
+        "memory": 1024,
+        "maxTotalChargeUsd": 0.5
+      },
+      "id": "69b075cf-6877-44c3-92e6-d8eafc287314",
+      "name": "Run Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Date grid mode returns one row per departure date with its cheapest price.\n// Pick the cheapest date and list the five cheapest in an email.\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst rows = $input.all().map((i) => i.json).filter((r) => typeof r.price === 'number');\nif (rows.length === 0) return [];\n\nrows.sort((a, b) => a.price - b.price);\nconst best = rows[0];\nconst route = `${best.origin} to ${best.destinationName || best.destination}`;\nconst fmt = (r) => `${r.price.toLocaleString('en-US')} ${r.currency}`;\nconst change = (r) => (typeof r.priceChangeSinceLastRun === 'number' && r.priceChangeSinceLastRun !== 0)\n  ? ` (${r.priceChangeSinceLastRun > 0 ? '+' : ''}${r.priceChangeSinceLastRun.toLocaleString('en-US')} since the last run)`\n  : '';\nconst top = rows.slice(0, 5).map((r) => `<tr><td>${esc(r.departureDate)}${r.returnDate ? ' to ' + esc(r.returnDate) : ''}</td><td>${esc(fmt(r))}${esc(change(r))}</td><td>${esc((r.cheapestFlight?.airlines || []).join(', '))}</td></tr>`).join('');\n\nreturn [{ json: {\n  subject: `Cheapest date ${route}: ${best.departureDate} at ${fmt(best)}`,\n  html: `<p>Cheapest departure date for <b>${esc(route)}</b> across ${rows.length} dates checked today.</p>\n<table border=\"1\" cellpadding=\"6\" cellspacing=\"0\"><tr><th>Dates</th><th>Price</th><th>Airlines</th></tr>${top}</table>\n<p>Prices are totals for all passengers, taxes included, as shown by Google Flights.</p>`,\n} }];"
+      },
+      "id": "1954b138-3a33-4871-b782-44cbc6941126",
+      "name": "Find cheapest date",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "alerts@example.com",
+        "toEmail": "you@example.com",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "569ff504-d246-4bc1-90a3-46654da0f2eb",
+      "name": "Send email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "webhookId": "f7d1a9f1-a605-4ee1-a956-8a8dd353681f"
+    }
+  ],
+  "connections": {
+    "Every day at 07:00": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor": {
+      "main": [
+        [
+          {
+            "node": "Find cheapest date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find cheapest date": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

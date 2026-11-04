@@ -1,0 +1,141 @@
+{
+  "name": "Google News: monitor to Slack (ocius-data)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google News monitor to Slack\n\nTemplate by ocius-data. Actor: https://apify.com/ocius-data/google-news-reliable\n\n**Setup (5 minutes)**\n1. Install the Apify node: Settings > Community nodes > Install > `@apify/n8n-nodes-apify` (on n8n Cloud, search \"Apify\" in the nodes panel).\n2. Open the **Run Actor** node and create an **Apify API** credential with your token from Apify Console > Settings > API & Integrations. Never paste the token into a node field.\n3. Edit the Actor input in the **Run Actor** node (the JSON inside `JSON.stringify(...)`).\n4. Open **Post to Slack**, create a Slack credential and pick the channel.\n5. Activate the workflow. It runs every hour. Articles already delivered are skipped and not charged, and the message links to the publisher's real URL.\n\n**Cost control:** the Actor is charged per result. The node sets **Maximum Cost per Run (USD)**; raise it only if you need more results.",
+        "width": 420,
+        "height": 480
+      },
+      "id": "40123f95-adbd-4cc6-b1a1-da74d8d7a288",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "fc6465a2-f40b-446b-88c8-dbe111b9b90c",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "RCG3FuB1imIhuthAH"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({\n  queries: [\"heat pump\", \"\\\"your brand\\\"\"],\n  country: \"US\",\n  timeRange: \"1d\",\n  maxArticlesPerQuery: 50,\n  onlyNewSinceLastRun: true,\n  monitoringStoreName: \"n8n-google-news-monitor\"\n}) }}",
+        "memory": 1024,
+        "maxTotalChargeUsd": 0.5
+      },
+      "id": "4028722a-b1ff-42af-b08b-ee0c3505dff6",
+      "name": "Run Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message with the articles not delivered in earlier runs.\nconst articles = $input.all().map((i) => i.json);\nif (articles.length === 0) return [];\n\nconst MAX_LINES = 25;\nconst lines = articles\n  .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)))\n  .slice(0, MAX_LINES)\n  .map((a) => `- <${a.articleUrl}|${a.title}> (${a.publisher || 'unknown publisher'}, ${String(a.publishedAt).slice(0, 16).replace('T', ' ')} UTC)`);\nconst more = articles.length > MAX_LINES ? `\\n...and ${articles.length - MAX_LINES} more.` : '';\nconst queries = [...new Set(articles.map((a) => a.query || a.topic || a.location).filter(Boolean))].join(', ');\n\nreturn [{ json: { text: `*${articles.length} new articles* for ${queries}\\n${lines.join('\\n')}${more}` } }];"
+      },
+      "id": "0c614e5d-b79a-4a16-8e45-ddcb9abc74f9",
+      "name": "Build Slack message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": ""
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "570fdd15-143e-4fd6-85f9-9788cd89a529",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor": {
+      "main": [
+        [
+          {
+            "node": "Build Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack message": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

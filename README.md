@@ -104,7 +104,7 @@ https://mcp.apify.com/?actors=ocius-data/google-trends-reliable,ocius-data/googl
 
 - **Schedules:** save an input as a task in Apify Console and run it hourly, daily or weekly. With the monitoring options (only new jobs, new and stopped ads), scheduled runs are charged only for what changed.
 - **Webhooks:** receive a POST request when a run finishes, then fetch the dataset.
-- **Zapier, Make, n8n and Google Sheets:** use the official Apify integrations.
+- **Zapier, Make, n8n and Google Sheets:** use the official Apify integrations, or start from the ready-to-import templates in [`integrations/`](integrations/): six n8n workflows, an Apps Script menu for Google Sheets, Make and Zapier guides and a webhook receiver.
 
 ## Examples in this repository
 
@@ -128,6 +128,10 @@ https://mcp.apify.com/?actors=ocius-data/google-trends-reliable,ocius-data/googl
 | `python/cheapest_fuel_nearby.py` | Fuel Prices API | Cheapest stations around a point, with an optional price trend for the area |
 
 Each script prints its usage with `--help` (Python) or in the header comment (JavaScript). Start with small limits: every Actor is charged per result, and the scripts accept options such as `--max-results`, `--max-ads`, `--max-jobs`, `--max-pages` and `--max-records`. The keyword and domain scripts also set a maximum cost per run (`--max-cost`), because their pricing includes a fixed fee per batch: send one list per run instead of one keyword or domain per run. These two Actors buy their data from DataForSEO on every request, so they run on paid Apify plans only.
+
+## Integration templates
+
+Import a workflow and connect an Actor to Slack, email or Google Sheets in a few minutes. See [`integrations/README.md`](integrations/README.md).
 
 ## Tutorials
 
