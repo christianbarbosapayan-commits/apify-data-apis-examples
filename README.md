@@ -104,7 +104,7 @@ https://mcp.apify.com/?actors=ocius-data/google-trends-reliable,ocius-data/googl
 
 - **Schedules:** save an input as a task in Apify Console and run it hourly, daily or weekly. With the monitoring options (only new jobs, new and stopped ads), scheduled runs are charged only for what changed.
 - **Webhooks:** receive a POST request when a run finishes, then fetch the dataset.
-- **Zapier, Make, n8n and Google Sheets:** use the official Apify integrations, or start from the ready-to-import templates in [`integrations/`](integrations/): six n8n workflows, an Apps Script menu for Google Sheets, Make and Zapier guides and a webhook receiver.
+- **Zapier, Make, n8n and Google Sheets:** use the official Apify integrations, or start from the ready-to-import templates in [`integrations/`](integrations/): seven n8n workflows, an Apps Script menu for Google Sheets, Make and Zapier guides and a webhook receiver.
 
 ## Examples in this repository
 

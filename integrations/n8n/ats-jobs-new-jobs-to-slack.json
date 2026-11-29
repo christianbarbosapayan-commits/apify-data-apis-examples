@@ -1,0 +1,141 @@
+{
+  "name": "ATS Jobs: new jobs from company career sites to Slack (ocius-data)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## New jobs from company career sites to Slack\n\nTemplate by ocius-data. Actor: https://apify.com/ocius-data/ats-jobs-scraper\n\nWatches the career sites of the companies you list (Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Workable, Personio and more) and posts only the jobs that appeared since the last run.\n\n**Setup (5 minutes)**\n1. Install the Apify node: Settings > Community nodes > Install > `@apify/n8n-nodes-apify` (on n8n Cloud, search \"Apify\" in the nodes panel).\n2. Open the **Run Actor** node and create an **Apify API** credential with your token from Apify Console > Settings > API & Integrations. Never paste the token into a node field.\n3. Edit the Actor input in the **Run Actor** node (the JSON inside `JSON.stringify(...)`): put the career-site links or company names in `companies` and your keywords in `keywords`.\n4. Open **Post to Slack**, create a Slack credential and pick the channel.\n5. Activate the workflow. It runs every day at 08:00. The first run returns every matching open job; later runs return only new jobs, so you pay only for what changed.\n\nTo also get the jobs that closed, add `reportClosedJobs: true` to the input (each closed job has `recordType: \"closed\"`). To get the alert by email, replace the Slack node with a **Send Email** node that uses `{{ $json.text }}`.\n\n**Cost control:** the Actor is charged per new job. The node sets **Maximum Cost per Run (USD)**; raise it only if you add many companies.",
+        "width": 420,
+        "height": 600
+      },
+      "id": "f764a518-ee99-4426-a33b-79c33ece962f",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "9c541518-7b63-4dfb-b763-5072b94077f0",
+      "name": "Every day at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "apifyApi",
+        "resource": "Actors",
+        "operation": "Run actor and get dataset",
+        "actorId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "9e5FiHU107r0nMmeP"
+        },
+        "actorInputMode": "json",
+        "customBody": "={{ JSON.stringify({\n  companies: [\n    \"https://boards.greenhouse.io/stripe\",\n    \"https://jobs.lever.co/spotify\",\n    \"https://jobs.ashbyhq.com/ramp\"\n  ],\n  keywords: [\"engineer\"],\n  onlyNewSinceLastRun: true,\n  monitoringStoreName: \"n8n-ats-jobs-alert\",\n  descriptionFormat: \"none\"\n}) }}",
+        "memory": 1024,
+        "maxTotalChargeUsd": 1
+      },
+      "id": "8f47f439-ede6-4c3c-9da6-9d84d1ceaff9",
+      "name": "Run Actor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds one Slack message with the new jobs of this run.\n// The Actor runs with onlyNewSinceLastRun, so every job here was not\n// delivered in an earlier run. Rows with recordType \"closed\" appear only\n// if you add reportClosedJobs: true to the input.\nconst rows = $input.all().map((i) => i.json);\nconst jobs = rows.filter((r) => r.recordType !== \"closed\");\nconst closed = rows.filter((r) => r.recordType === \"closed\");\nif (rows.length === 0) return [];\n\nconst MAX_LINES = 30;\nconst line = (j) => {\n  const where = j.location ? ` | ${j.location}` : \"\";\n  const mode = j.workplaceType ? ` | ${j.workplaceType.toLowerCase()}` : \"\";\n  const salary = j.salaryText ? ` | ${j.salaryText}` : \"\";\n  const link = j.applyUrl || j.jobUrl;\n  return `- <${link}|${j.title}> at ${j.company}${where}${mode}${salary}`;\n};\nconst parts = [];\nif (jobs.length) {\n  const more = jobs.length > MAX_LINES ? `\\n...and ${jobs.length - MAX_LINES} more in the Apify dataset.` : \"\";\n  parts.push(`*${jobs.length} new jobs on company career sites*\\n${jobs.slice(0, MAX_LINES).map(line).join(\"\\n\")}${more}`);\n}\nif (closed.length) {\n  parts.push(`*${closed.length} jobs closed since the last run*\\n${closed.slice(0, MAX_LINES).map(line).join(\"\\n\")}`);\n}\nreturn [{ json: { text: parts.join(\"\\n\\n\") } }];"
+      },
+      "id": "60dfce4f-4f22-4693-87e3-930620eba7a6",
+      "name": "Build Slack message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "",
+          "cachedResultName": ""
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "f917a64f-e4c3-4827-92c3-5ed25b376d8d",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every day at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Run Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor": {
+      "main": [
+        [
+          {
+            "node": "Build Slack message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack message": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

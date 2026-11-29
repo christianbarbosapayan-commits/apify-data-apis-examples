@@ -4,7 +4,7 @@ Ready-to-import templates that connect the [ocius-data](https://apify.com/ocius-
 
 | Platform | What you get | Files |
 |---|---|---|
-| n8n | Six workflows you import from a file or a URL | [`n8n/`](n8n/) |
+| n8n | Seven workflows you import from a file or a URL | [`n8n/`](n8n/) |
 | Google Sheets | An Apps Script menu that runs any Actor and writes the results to the sheet | [`google-sheets/`](google-sheets/) |
 | Make | Step-by-step scenario guide with the official Apify app | [`make.md`](make.md) |
 | Zapier | Step-by-step Zap guide with the official Apify app | [`zapier.md`](zapier.md) |
@@ -20,6 +20,7 @@ The workflows use the Apify node maintained by Apify (`@apify/n8n-nodes-apify`, 
 | [`google-news-monitor-to-slack.json`](n8n/google-news-monitor-to-slack.json) | [Google News API](https://apify.com/ocius-data/google-news-reliable) | Hourly. Posts only new articles, with the publisher's real URL, to Slack |
 | [`google-flights-cheapest-date-email.json`](n8n/google-flights-cheapest-date-email.json) | [Google Flights API](https://apify.com/ocius-data/google-flights-prices) | Daily. Emails the cheapest departure dates of a route over the next 30 to 60 days |
 | [`google-hotels-calendar-to-sheets.json`](n8n/google-hotels-calendar-to-sheets.json) | [Google Hotels Prices API](https://apify.com/ocius-data/google-hotels-reliable) | Weekly. Appends a price calendar (hotel by check-in date) to Google Sheets |
+| [`ats-jobs-new-jobs-to-slack.json`](n8n/ats-jobs-new-jobs-to-slack.json) | [ATS Jobs Scraper](https://apify.com/ocius-data/ats-jobs-scraper) | Daily. Posts only the jobs that appeared since the last run on the career sites you list (Greenhouse, Lever, Ashby, Workday and more) to Slack |
 | [`google-ads-transparency-changes-to-slack.json`](n8n/google-ads-transparency-changes-to-slack.json) | [Google Ads Transparency Center API](https://apify.com/ocius-data/google-ads-transparency-reliable) | Daily. Posts new, stopped and resumed competitor ads to Slack |
 | [`seo-site-audit-broken-links-email.json`](n8n/seo-site-audit-broken-links-email.json) | [Website SEO Audit and Broken Link Checker](https://apify.com/ocius-data/seo-site-audit) | Weekly. Emails every broken link with the page it is on |
 
